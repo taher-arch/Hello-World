@@ -1,0 +1,517 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pretty JSON | Formatter</title>
+  <style>
+    :root {
+      --ink: #18232b;
+      --muted: #5e6b6f;
+      --line: #dfe5e4;
+      --paper: #fbfcfa;
+      --panel: #ffffff;
+      --blue: #2366f5;
+      --blue-dark: #1852d4;
+      --blue-pale: #edf3ff;
+      --coral: #ef765b;
+      --green: #16866a;
+      --shadow: 0 18px 48px rgba(24, 35, 43, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-width: 320px;
+      color: var(--ink);
+      background: var(--paper);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, textarea { font: inherit; }
+
+    .shell {
+      width: min(1180px, calc(100% - 48px));
+      margin: 0 auto;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 84px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+
+    .brand-mark {
+      display: grid;
+      width: 30px;
+      height: 30px;
+      place-items: center;
+      color: #fff;
+      background: var(--blue);
+      border-radius: 8px;
+      box-shadow: 0 6px 14px rgba(35, 102, 245, .2);
+      font-family: Georgia, serif;
+      font-size: 18px;
+      font-weight: 400;
+      line-height: 1;
+    }
+
+    .topnote {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .topnote-dot {
+      width: 7px;
+      height: 7px;
+      background: #56bb91;
+      border-radius: 50%;
+      box-shadow: 0 0 0 4px #e1f5ec;
+    }
+
+    main { padding: 72px 0 80px; }
+
+    .intro { max-width: 740px; }
+
+    .eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0 0 18px;
+      color: #164dbd;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+    }
+
+    .eyebrow::before {
+      width: 24px;
+      height: 2px;
+      background: var(--coral);
+      content: "";
+    }
+
+    h1 {
+      max-width: 650px;
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(42px, 6vw, 72px);
+      font-weight: 400;
+      letter-spacing: -.055em;
+      line-height: .98;
+    }
+
+    .intro-copy {
+      max-width: 530px;
+      margin: 22px 0 0;
+      color: var(--muted);
+      font-size: 16px;
+      line-height: 1.65;
+    }
+
+    .workspace {
+      margin-top: 52px;
+      overflow: hidden;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .workspace-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 17px 22px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .workspace-label {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .file-icon {
+      display: inline-grid;
+      width: 26px;
+      height: 30px;
+      place-items: center;
+      color: #164dbd;
+      background: var(--blue-pale);
+      border-radius: 6px;
+      font-family: "SFMono-Regular", Consolas, monospace;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .shortcut {
+      color: #667477;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .shortcut kbd {
+      padding: 3px 5px;
+      color: #5e6b6f;
+      background: #f1f4f3;
+      border: 1px solid #e1e7e5;
+      border-radius: 4px;
+      font-family: inherit;
+      font-size: 10px;
+    }
+
+    .panes {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      min-height: 352px;
+    }
+
+    .pane { min-width: 0; }
+
+    .pane + .pane { border-left: 1px solid var(--line); }
+
+    .pane-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 52px;
+      padding: 0 22px;
+      border-bottom: 1px solid #eef1f0;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: .11em;
+      text-transform: uppercase;
+    }
+
+    .input-wrap {
+      position: relative;
+      height: 300px;
+      padding: 22px;
+    }
+
+    textarea {
+      width: 100%;
+      height: 100%;
+      resize: none;
+      border: 0;
+      outline: 0;
+      color: #334149;
+      background: transparent;
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      font-size: 13px;
+      line-height: 1.75;
+      tab-size: 2;
+    }
+
+    textarea::selection { color: var(--ink); background: #cddcff; }
+
+    .output-wrap {
+      height: 300px;
+      padding: 22px;
+      overflow: auto;
+      background: #fcfdfc;
+    }
+
+    #output {
+      min-height: 100%;
+      margin: 0;
+      color: #334149;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      font-size: 13px;
+      line-height: 1.75;
+    }
+
+    .empty-output {
+      display: flex;
+      height: 100%;
+      align-items: center;
+      justify-content: center;
+      color: #9da8a9;
+      font-family: inherit;
+      font-size: 12px;
+      text-align: center;
+    }
+
+    .error-panel {
+      display: none;
+      gap: 12px;
+      align-items: flex-start;
+      margin: 0 22px 18px;
+      padding: 14px 16px;
+      color: #a64c3c;
+      background: #fff4f0;
+      border: 1px solid #f7d5ca;
+      border-radius: 9px;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .error-panel.visible { display: flex; }
+
+    .error-icon {
+      display: grid;
+      flex: 0 0 auto;
+      width: 20px;
+      height: 20px;
+      place-items: center;
+      color: #fff;
+      background: var(--coral);
+      border-radius: 50%;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .error-panel strong { display: block; margin-bottom: 2px; color: #883f32; }
+
+    .workspace-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 17px 22px;
+      border-top: 1px solid var(--line);
+    }
+
+    .status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 30px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .status-indicator {
+      width: 8px;
+      height: 8px;
+      background: #b7c0c0;
+      border-radius: 50%;
+    }
+
+    .status.valid { color: var(--green); }
+    .status.valid .status-indicator { background: #31ae83; }
+    .status.invalid { color: #c25846; }
+    .status.invalid .status-indicator { background: var(--coral); }
+
+    .actions { display: flex; gap: 9px; }
+
+    button {
+      cursor: pointer;
+      border: 0;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 800;
+      transition: background .18s, color .18s, transform .18s;
+    }
+
+    button:active { transform: translateY(1px); }
+
+    .secondary {
+      padding: 10px 14px;
+      color: #5e6b6f;
+      background: #f2f5f4;
+    }
+
+    .secondary:hover { background: #e6ecea; }
+
+    .primary {
+      padding: 10px 18px;
+      color: #fff;
+      background: var(--blue);
+      box-shadow: 0 5px 12px rgba(35, 102, 245, .18);
+    }
+
+    .primary:hover { background: var(--blue-dark); }
+
+    .copy-button {
+      padding: 6px 9px;
+      color: #164dbd;
+      background: var(--blue-pale);
+      font-size: 11px;
+    }
+
+    .copy-button:hover { background: #dce7ff; }
+
+    @media (max-width: 700px) {
+      .shell { width: min(100% - 32px, 560px); }
+      .topbar { height: 70px; }
+      .topnote { display: none; }
+      main { padding: 48px 0 52px; }
+      h1 { font-size: 46px; }
+      .workspace { margin-top: 36px; }
+      .workspace-head, .workspace-foot { padding-left: 16px; padding-right: 16px; }
+      .panes { display: block; min-height: 0; }
+      .pane + .pane { border-top: 1px solid var(--line); border-left: 0; }
+      .input-wrap, .output-wrap { height: 260px; padding: 16px; }
+      .pane-title { padding: 0 16px; }
+      .error-panel { margin-right: 16px; margin-left: 16px; }
+      .workspace-foot { align-items: flex-start; flex-direction: column; }
+      .actions { width: 100%; }
+      .actions button { flex: 1; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark">{ }</span> Pretty JSON</div>
+      <div class="topnote"><span class="topnote-dot"></span> Runs locally in your browser</div>
+    </header>
+
+    <main>
+      <section class="intro" aria-labelledby="page-title">
+        <p class="eyebrow">JSON utility</p>
+        <h1 id="page-title">Make your JSON easy to read.</h1>
+        <p class="intro-copy">Paste a response, clean up the structure, and spot syntax issues before they slow you down.</p>
+      </section>
+
+      <section class="workspace" aria-label="JSON formatter">
+        <div class="workspace-head">
+          <div class="workspace-label"><span class="file-icon">.json</span> Untitled JSON</div>
+          <div class="shortcut"><kbd>⌘</kbd> <kbd>↵</kbd> to format</div>
+        </div>
+
+        <div class="panes">
+          <div class="pane">
+            <div class="pane-title"><span>Input</span><button class="copy-button" id="sample-button" type="button">Load sample</button></div>
+            <div class="input-wrap">
+              <textarea id="input" spellcheck="false" aria-label="JSON input">{
+  "project": "atlas",
+  "active": true,
+  "owner": {"name": "Mina Park", "team": "platform"},
+  "tags": ["api", "production", "v2"],
+  "limits": {"requestsPerMinute": 1200, "burst": 50}
+}</textarea>
+            </div>
+          </div>
+
+          <div class="pane">
+            <div class="pane-title"><span>Formatted output</span><button class="copy-button" id="copy-button" type="button">Copy</button></div>
+            <div class="output-wrap"><pre id="output"><span class="empty-output">Your formatted JSON will appear here.</span></pre></div>
+          </div>
+        </div>
+
+        <div class="error-panel" id="error-panel" role="alert" aria-live="polite">
+          <span class="error-icon">!</span>
+          <div><strong>That JSON needs a small fix.</strong><span id="error-message">Check the syntax and try again.</span></div>
+        </div>
+
+        <div class="workspace-foot">
+          <div class="status" id="status"><span class="status-indicator"></span><span id="status-text">Ready to format</span></div>
+          <div class="actions">
+            <button class="secondary" id="clear-button" type="button">Clear</button>
+            <button class="primary" id="format-button" type="button">Format JSON</button>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    const input = document.getElementById('input');
+    const output = document.getElementById('output');
+    const errorPanel = document.getElementById('error-panel');
+    const errorMessage = document.getElementById('error-message');
+    const status = document.getElementById('status');
+    const statusText = document.getElementById('status-text');
+    const sample = input.value;
+
+    function getLocation(text, position) {
+      const before = text.slice(0, position);
+      return { line: before.split('\n').length, column: position - before.lastIndexOf('\n') };
+    }
+
+    function formatJson() {
+      const text = input.value.trim();
+      errorPanel.classList.remove('visible');
+      status.className = 'status';
+
+      if (!text) {
+        output.innerHTML = '<span class="empty-output">Your formatted JSON will appear here.</span>';
+        statusText.textContent = 'Add some JSON to get started';
+        return;
+      }
+
+      try {
+        const parsed = JSON.parse(text);
+        output.textContent = JSON.stringify(parsed, null, 2);
+        const lines = output.textContent.split('\n').length;
+        const keys = parsed && typeof parsed === 'object' ? Object.keys(parsed).length : 0;
+        status.classList.add('valid');
+        statusText.textContent = `Valid JSON · ${lines} lines${keys ? ` · ${keys} top-level ${keys === 1 ? 'key' : 'keys'}` : ''}`;
+      } catch (error) {
+        output.innerHTML = '<span class="empty-output">Fix the syntax to see formatted output.</span>';
+        const position = error.message.match(/position (\d+)/i);
+        const location = position ? getLocation(text, Number(position[1])) : null;
+        const where = location ? `Line ${location.line}, column ${location.column}.` : 'Check commas, quotes, and brackets.';
+        errorMessage.textContent = `${where} ${error.message.replace(/ in JSON at position \d+/i, '').replace(/^Unexpected token /, 'Unexpected token ')}`;
+        errorPanel.classList.add('visible');
+        status.classList.add('invalid');
+        statusText.textContent = 'Invalid JSON';
+      }
+    }
+
+    document.getElementById('format-button').addEventListener('click', formatJson);
+    document.getElementById('clear-button').addEventListener('click', () => {
+      input.value = '';
+      formatJson();
+      input.focus();
+    });
+    document.getElementById('sample-button').addEventListener('click', () => {
+      input.value = sample;
+      formatJson();
+    });
+    document.getElementById('copy-button').addEventListener('click', async (event) => {
+      const value = output.textContent;
+      if (!value || output.querySelector('.empty-output')) return;
+      try {
+        await navigator.clipboard.writeText(value);
+        event.currentTarget.textContent = 'Copied';
+        setTimeout(() => { event.currentTarget.textContent = 'Copy'; }, 1400);
+      } catch (error) {
+        event.currentTarget.textContent = 'Select to copy';
+        setTimeout(() => { event.currentTarget.textContent = 'Copy'; }, 1400);
+      }
+    });
+    input.addEventListener('keydown', (event) => {
+      if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') formatJson();
+      if (event.key === 'Tab') {
+        event.preventDefault();
+        const start = input.selectionStart;
+        input.value = `${input.value.slice(0, start)}  ${input.value.slice(input.selectionEnd)}`;
+        input.selectionStart = input.selectionEnd = start + 2;
+      }
+    });
+
+    formatJson();
+  </script>
+</body>
+</html>
